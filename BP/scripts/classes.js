@@ -1,5 +1,5 @@
 //@ts-check
-import { BlockTypes} from '@minecraft/server';
+import { BlockTypes } from '@minecraft/server';
 /**@typedef {Record<string,string|boolean|number>}States*/
 /**@typedef {import('@minecraft/server').Block}Block*/
 
@@ -16,9 +16,9 @@ export class StateBlock {
 
 export class BlockList {
 	/**@param {BlockListItem}bli@returns {BlockData}*/
-  static BlockListItemToData(bli) {
-    return bli instanceof StateBlock ? [bli.id, bli.states] : [bli, undefined]
-  }
+	static BlockListItemToData(bli) {
+		return bli instanceof StateBlock ? [bli.id, bli.states] : [bli, undefined];
+	}
 	/**@param {BlockListItem[]}blocks@param {string|undefined}name*/
 	constructor(blocks, name) {
 		this.name = name;
@@ -27,7 +27,7 @@ export class BlockList {
 	/**@param {Block|BlockListItem}block*/
 	includes(block) {
 		return this.blocks.some(b => {
-			if (typeof block == 'string') return block === b;
+			if (typeof block == 'string') return block === (b instanceof StateBlock ? b.id : b);
 			if (block instanceof StateBlock)
 				return b instanceof StateBlock
 					? b.id === block.id && Object.entries(b.states).every(v => block.states[v[0]] === v[1])
@@ -42,7 +42,7 @@ export class BlockList {
 		let index = this.blocks.findIndex(b =>
 			b instanceof StateBlock
 				? b.id === block.typeId && Object.entries(b.states).every(v => block.permutation.getAllStates()[v[0]] === v[1])
-				: b === block.typeId
+				: b === block.typeId,
 		);
 		if (index === -1) return null;
 		if (index === this.blocks.length - 1) index = -1;
@@ -50,9 +50,9 @@ export class BlockList {
 		return BlockList.BlockListItemToData(this.blocks[index]);
 	}
 	/**@param {Block|BlockListItem}block*/
-  getItem(block){
-    const index = this.blocks.findIndex(b =>{
-			if (typeof block == 'string') return block === b;
+	getItem(block) {
+		const index = this.blocks.findIndex(b => {
+			if (typeof block == 'string') return block === (b instanceof StateBlock ? b.id : b);
 			if (block instanceof StateBlock)
 				return b instanceof StateBlock
 					? b.id === block.id && Object.entries(b.states).every(v => block.states[v[0]] === v[1])
@@ -62,8 +62,8 @@ export class BlockList {
 				: b === block.typeId;
 		});
 		if (index === -1) return null;
-    return this.blocks[index];
-  }
+		return this.blocks[index];
+	}
 	*[Symbol.iterator]() {
 		for (const block of this.blocks) {
 			const id = typeof block == 'string' ? block : block.id;
@@ -76,7 +76,7 @@ export class Manager {
 	constructor(lists) {
 		this.lists = lists;
 	}
-	/**@param {Block}block*/
+	/**@param {Block|BlockListItem}block*/
 	includes(block) {
 		return this.lists.some(list => list.includes(block));
 	}
@@ -90,7 +90,14 @@ export class Manager {
 	}
 	/**@param {Block}block*/
 	getList(block) {
-		return this.lists.find(l => l.includes(block));
+		const blockStates = block.permutation.getAllStates();
+		return this.lists.find(l => {
+			const item = l.getItem(block);
+			if (!item) return false;
+			const states = item instanceof StateBlock ? item.states : undefined;
+			if (!states) return true;
+			return Object.entries(states).every(v => blockStates[v[0]] === v[1]);
+		});
 	}
 	/**@param {Block}block@param {string|StateBlock}other*/
 	getItemInList(block, other) {
@@ -102,5 +109,16 @@ export class Manager {
 		for (const list of this.lists) {
 			if (list.name) yield list;
 		}
+	}
+	get length() {
+		return this.lists.length;
+	}
+	/**@param {number}index*/
+	get(index) {
+		return this.lists[index];
+	}
+	/**@param {BlockList}list*/
+	push(list) {
+		this.lists.push(list);
 	}
 }
