@@ -16,3 +16,10 @@ export const COLORS = [
 	'magenta',
 	'pink',
 ];
+
+/**@type {Record<string, string>} */
+export const OLD_NAME = {
+	light_gray: 'silver',
+	light_blue: 'lightBlue',
+	dark_oak: 'big_oak',
+}

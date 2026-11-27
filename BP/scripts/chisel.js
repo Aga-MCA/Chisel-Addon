@@ -2,7 +2,8 @@
 import { BlockPermutation, BlockTypes, EquipmentSlot, GameMode, system, world } from '@minecraft/server';
 import { BlockList, Manager, StateBlock } from './classes.js';
 import { damage_item } from './functions.js';
-import { COLORS } from "./lib.js";
+import { COLORS, OLD_NAME } from './lib.js';
+import { BlockType } from '@minecraft/server';
 
 /**@typedef {import('./classes.js').States}States*/
 /**@typedef {import('@minecraft/server').Block}Block*/
@@ -41,7 +42,7 @@ export default function chisel(block, item, player) {
 	let blockData = /**@type {import('./classes.js').BlockData|null}*/ (null);
 	/**@type {[boolean, ...string[]]}*/
 	// @ts-ignore string
-	const [active, ...chisel_data] = JSON.parse(item.getDynamicProperty('aga_chisel:data') || "null") ?? [false];
+	const [active, ...chisel_data] = JSON.parse(item.getDynamicProperty('aga_chisel:data') || 'null') ?? [false];
 	if (active) {
 		const id = chisel_data.find(b => b && CHISEL_BLOCKS.getItemInList(block, b));
 		if (id) {
@@ -109,16 +110,7 @@ export function setChiselData(item, player, data) {
 }
 /**@param {string}id*/
 export function blockTranslate(id) {
-	switch (id) {
-		case 'minecraft:stone_bricks':
-			return 'tile.stonebrick.name';
-		case 'minecraft:cracked_stone_bricks':
-			return 'tile.stonebrick.cracked.name';
-		case 'minecraft:chiseled_stone_bricks':
-			return 'tile.stonebrick.chiseled.name';
-		default:
-			return `tile.${id.replace('minecraft:', '')}.name`;
-	}
+	return BlockTypes.get(id)?.localizationKey;
 }
 
 world.afterEvents.worldLoad.subscribe(() => {
@@ -127,23 +119,23 @@ world.afterEvents.worldLoad.subscribe(() => {
 		.map(b => b.id)
 		.sort();
 	/**@param {string}name*/
-	const loadChiselBlocks = (name, postfix = '', post = '', prefix = '') => {
-		const fullname = `${prefix}${name}${postfix}`;
+	const loadChiselBlocks = (name, postfix = '', post = '', tileName = '') => {
+		const fullname = `${name}${postfix}`;
 		CHISEL_BLOCKS.push(
 			new BlockList(
 				[`minecraft:${fullname}`, ...addonBlocks.filter(b => b.startsWith(`aga_chisel:${name}${post}_`))],
-				`tile.${fullname}.name`,
+				`tile.${tileName || fullname}.name`,
 			),
 		);
 	};
 	/**@param {string}name@param {string[]}variant*/
-	const loadChiselVariantBlocks = (name, variant) => {
+	const loadChiselVariantBlocks = (name, variant, oldTileVariants = variant) => {
 		for (const v of variant) {
 			const fullname = `${v}_${name}`;
 			CHISEL_BLOCKS.push(
 				new BlockList(
 					[`minecraft:${fullname}`, ...addonBlocks.filter(b => b.startsWith(`aga_chisel:${fullname}_`))],
-					`tile.${fullname}.name`,
+					`tile.${oldTileVariants.includes(v) ? `${name}.${OLD_NAME[v] ?? v}` : fullname}.name`,
 				),
 			);
 		}
@@ -161,7 +153,7 @@ world.afterEvents.worldLoad.subscribe(() => {
 	loadChiselBlocks('coal', '_block');
 	loadChiselBlocks('brick', '_block', 's');
 	loadChiselBlocks('cobblestone');
-	loadChiselBlocks('diorite', undefined, undefined, 'stone.');
+	loadChiselBlocks('diorite', undefined, undefined, 'stone.diorite');
 	CHISEL_BLOCKS.push(
 		new BlockList(
 			[
@@ -174,4 +166,8 @@ world.afterEvents.worldLoad.subscribe(() => {
 		),
 	);
 	loadChiselVariantBlocks('concrete', COLORS);
+	loadChiselBlocks('andesite', undefined, undefined, 'stone.andesite');
+	loadChiselBlocks('granite', undefined, undefined, 'stone.granite');
+	loadChiselBlocks('sandstone', undefined, undefined, 'sandstone.default');
+	loadChiselBlocks('red_sandstone', undefined, undefined, 'red_sandstone.default');
 });
